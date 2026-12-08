@@ -2,7 +2,8 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { get, run, now, uid } from './db.js';
 
-const SECRET = process.env.JWT_SECRET || 'abella-dev-secret-please-change';
+const SECRET =
+  globalThis.Netlify?.env?.get?.('JWT_SECRET') || process.env.JWT_SECRET || 'abella-dev-secret-please-change';
 const EXPIRES = '30d';
 
 export function hashPassword(pw) {

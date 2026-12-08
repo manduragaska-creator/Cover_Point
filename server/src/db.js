@@ -1,16 +1,39 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import pg from 'pg';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '..', '..');
+function resolveRootDir() {
+  const cwd = process.cwd();
+  if (fs.existsSync(path.join(cwd, 'supabase', 'schema.sql'))) return cwd;
+  if (fs.existsSync(path.join(cwd, '..', 'supabase', 'schema.sql'))) return path.resolve(cwd, '..');
+  try {
+    if (typeof __dirname === 'string' && __dirname) return path.resolve(__dirname, '..', '..');
+  } catch {
+    /* ignore */
+  }
+  return cwd;
+}
 
-// Load .env from project root first, then server/ as fallback (without overriding existing env vars).
-dotenv.config({ path: path.join(ROOT_DIR, '.env') });
-dotenv.config({ path: path.join(__dirname, '..', '.env') });
+const ROOT_DIR = resolveRootDir();
+const SERVER_DIR = fs.existsSync(path.join(ROOT_DIR, 'server'))
+  ? path.join(ROOT_DIR, 'server')
+  : ROOT_DIR;
+
+// Load .env from project root first, then server/ as fallback (only needed locally).
+try {
+  dotenv.config({ path: path.join(ROOT_DIR, '.env') });
+  dotenv.config({ path: path.join(SERVER_DIR, '.env') });
+} catch {
+  /* ignore in serverless bundles */
+}
+
+function env(key) {
+  return globalThis.Netlify?.env?.get?.(key) ?? process.env[key];
+}
+
+const IS_SERVERLESS = Boolean(env('NETLIFY') || env('AWS_LAMBDA_FUNCTION_NAME'));
 
 // Parse PostgreSQL BIGINT (OID 20, e.g. COUNT(*)) as JS numbers instead of strings.
 pg.types.setTypeParser(20, (value) => (value === null ? null : Number(value)));
@@ -19,16 +42,16 @@ pg.types.setTypeParser(20, (value) => (value === null ? null : Number(value)));
  * Runtime metadata directory for port.txt / runtime.json used by the Vite dev proxy
  * (and fallback SQLite file when DATABASE_URL is not configured yet).
  */
-export const DATA_DIR = process.env.ABELLA_DATA_DIR
-  ? path.resolve(process.env.ABELLA_DATA_DIR)
-  : path.join(__dirname, '..', 'data');
+export const DATA_DIR = env('ABELLA_DATA_DIR')
+  ? path.resolve(env('ABELLA_DATA_DIR'))
+  : path.join(SERVER_DIR, 'data');
 
-const connectionString = (process.env.DATABASE_URL || '').trim();
+const connectionString = (env('DATABASE_URL') || '').trim();
 export const DB_MODE = connectionString ? 'supabase-postgres' : 'local-sqlite';
 
 function shouldUseSsl(uri) {
-  if (process.env.DATABASE_SSL === 'false') return false;
-  if (process.env.DATABASE_SSL === 'true') return true;
+  if (env('DATABASE_SSL') === 'false') return false;
+  if (env('DATABASE_SSL') === 'true') return true;
   try {
     const parsed = new URL(uri);
     const host = parsed.hostname.toLowerCase();
@@ -42,13 +65,23 @@ export const pool = connectionString
   ? new pg.Pool({
       connectionString,
       ssl: shouldUseSsl(connectionString) ? { rejectUnauthorized: false } : false,
-      max: Number(process.env.PG_POOL_MAX) || 10,
+      max: Number(env('PG_POOL_MAX')) || 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 15_000,
     })
   : null;
 
 let sqliteDb = null;
+
+function assertDbReady() {
+  if (pool || sqliteDb) return;
+  if (IS_SERVERLESS) {
+    throw new Error(
+      'DATABASE_URL is not configured in Netlify Environment Variables (scope: Functions). Add it and redeploy.'
+    );
+  }
+  throw new Error('Database not initialized. Call initDb() first.');
+}
 
 /**
  * Converts SQLite-style `?` parameter placeholders into PostgreSQL `$1, $2, ...`
@@ -124,6 +157,7 @@ export const uid = (prefix = '') => {
 };
 
 export async function all(sql, params = [], client = pool) {
+  assertDbReady();
   if (pool) {
     const res = await client.query(toPgSql(sql), params);
     return res.rows;
@@ -132,6 +166,7 @@ export async function all(sql, params = [], client = pool) {
 }
 
 export async function get(sql, params = [], client = pool) {
+  assertDbReady();
   if (pool) {
     const res = await client.query(toPgSql(sql), params);
     return res.rows[0];
@@ -141,6 +176,7 @@ export async function get(sql, params = [], client = pool) {
 }
 
 export async function run(sql, params = [], client = pool) {
+  assertDbReady();
   if (pool) {
     const res = await client.query(toPgSql(sql), params);
     return { changes: res.rowCount ?? 0 };
@@ -150,6 +186,7 @@ export async function run(sql, params = [], client = pool) {
 }
 
 export async function tx(fn) {
+  assertDbReady();
   if (pool) {
     const client = await pool.connect();
     try {
