@@ -1,0 +1,87 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        ink: {
+          900: '#101828',
+          800: '#1D2939',
+          700: '#344054',
+          600: '#475467',
+          500: '#667085',
+          400: '#98A2B3',
+          300: '#D0D5DD',
+          200: '#EAECF0',
+          100: '#F2F4F7',
+          50: '#F9FAFB',
+        },
+        cover: {
+          950: '#061A25',
+          900: '#0A2433',
+          800: '#103444',
+          700: '#154B5A',
+          600: '#0E7C66',
+          500: '#129B7F',
+          400: '#35B79A',
+          300: '#78D3BD',
+          200: '#B7E9DD',
+          100: '#DDF6EF',
+          50: '#F1FBF8',
+        },
+        sand: '#F7F5EF',
+        brand: {
+          50: '#F0F0FF',
+          100: '#E3E2FF',
+          200: '#C7C5FF',
+          300: '#A5A2FF',
+          400: '#7D79FF',
+          500: '#6161FF',
+          600: '#4B4BE0',
+          700: '#3B3BB8',
+          800: '#2E2E8F',
+          900: '#23236B',
+        },
+        coral: '#FF3D57',
+        sun: '#FFCB00',
+        leaf: '#00C875',
+        sky: '#579BFC',
+        grape: '#9B51E0',
+        lagoon: '#00B8D9',
+      },
+      fontFamily: {
+        sans: ['Figtree', 'Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
+        display: ['Figtree', 'Inter', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06)',
+        pop: '0 8px 28px rgba(16,24,40,.14), 0 2px 6px rgba(16,24,40,.08)',
+        modal: '0 24px 64px rgba(16,24,40,.22)',
+      },
+      borderRadius: {
+        xl: '12px',
+        '2xl': '16px',
+        '3xl': '24px',
+      },
+      keyframes: {
+        'fade-in': { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+        'slide-up': {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'scale-in': {
+          '0%': { opacity: '0', transform: 'scale(.96)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        marquee: { '0%': { transform: 'translateX(0)' }, '100%': { transform: 'translateX(-50%)' } },
+      },
+      animation: {
+        'fade-in': 'fade-in .2s ease-out',
+        'slide-up': 'slide-up .25s cubic-bezier(.22,1,.36,1)',
+        'scale-in': 'scale-in .16s cubic-bezier(.22,1,.36,1)',
+        marquee: 'marquee 30s linear infinite',
+      },
+    },
+  },
+  plugins: [],
+};

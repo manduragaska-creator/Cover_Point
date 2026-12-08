@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-white text-ink-800 font-sans antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-extrabold tracking-[-0.02em] text-ink-900;
+  }
+
+  ::selection {
+    background: #6161ff;
+    color: #fff;
+  }
+}
+
+@layer components {
+  .app-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #d0d5dd transparent;
+  }
+  .app-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .app-scroll::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-ink-300/70 border-[3px] border-solid border-transparent bg-clip-content;
+  }
+  .app-scroll::-webkit-scrollbar-thumb:hover {
+    @apply bg-ink-400/80 bg-clip-content;
+  }
+  .app-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand-500 via-grape to-coral bg-clip-text text-transparent;
+  }
+
+  .dot-grid {
+    background-image: radial-gradient(circle at 1px 1px, rgba(16, 24, 40, 0.09) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+}
+
+@layer utilities {
+  .mask-fade-r {
+    mask-image: linear-gradient(to right, #000 82%, transparent 100%);
+  }
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+  }
+}
+
+/* Focus ring used across the app */
+.focus-ring {
+  @apply outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-brand-500/60;
+}
